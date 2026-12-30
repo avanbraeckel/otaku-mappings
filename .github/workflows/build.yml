@@ -1,0 +1,117 @@
+name: Build mappings
+
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+    inputs:
+      approve_changes:
+        description: Allow an unusually large change against the last release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    outputs:
+      attention: ${{ steps.build.outputs.attention }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work
+          key: work-${{ github.run_id }}
+          restore-keys: work-
+      - name: Get the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/get_previous.sh
+      - name: Build and check
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          APPROVE: ${{ inputs.approve_changes && '--approve-changes' || '' }}
+        run: |
+          tag="$(scripts/next_tag.sh)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          args=(--release "$tag")
+          if [ -f previous/anime_mappings.db ]; then args+=(--previous previous/anime_mappings.db); fi
+          if [ -n "$APPROVE" ]; then args+=("$APPROVE"); fi
+          python -m mappings "${args[@]}"
+      - name: Job summary
+        if: always()
+        run: if [ -f dist/report.md ]; then cat dist/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the report for the alert job
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report
+          path: dist/report.md
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Publish
+        if: steps.build.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.build.outputs.tag }}
+        run: scripts/publish.sh "$TAG"
+      # Runs even when the build is blocked, or a 60-day failure streak would switch the schedule off.
+      # Its own failure is ignored so it can't hide the real result.
+      - name: Weekly status commit
+        if: always() && !cancelled()
+        continue-on-error: true
+        run: scripts/commit_status.sh
+      # Only reached after a healthy build. A broken ping must not fail it.
+      - name: Heartbeat
+        if: success()
+        env:
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
+        run: |
+          if [ -n "$HEARTBEAT_URL" ]; then
+            curl -fsS -m 20 --retry 3 -o /dev/null "$HEARTBEAT_URL" || echo "::warning::Heartbeat request failed"
+          fi
+
+  alert:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the report
+        if: needs.build.result != 'success' || needs.build.outputs.attention == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: report
+          path: dist
+      - name: Update the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.build.result }}
+          ATTENTION: ${{ needs.build.outputs.attention }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            scripts/alert.sh healthy "$ATTENTION"
+          else
+            scripts/alert.sh failing
+          fi

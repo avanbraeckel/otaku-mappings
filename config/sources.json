@@ -1,0 +1,9 @@
+{
+  "animeapi": {"url": "https://raw.githubusercontent.com/nattadasu/animeApi/v3/database/animeapi.tsv", "required": true, "min_records": 28000, "max_age_days": 30},
+  "fribb": {"url": "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json", "required": true, "min_records": 28000, "max_age_days": 45},
+  "offline_database": {"url": "https://github.com/cedya77/anime-offline-database/releases/latest/download/anime-offline-database-minified.json", "required": true, "min_records": 28000, "max_age_days": 45},
+  "animap": {"url": "https://github.com/cplieger/animap/releases/latest/download/animap.json", "required": false, "min_records": 18000, "max_age_days": 45},
+  "anibridge": {"url": "https://github.com/anibridge/anibridge-mappings/releases/download/v3/mappings.min.json", "required": false, "min_records": 19000, "max_age_days": 30},
+  "mydublist": {"url": "https://raw.githubusercontent.com/Joelis57/MyDubList/main/dubs/confidence/low/dubbed_english.json", "required": false, "min_records": 5000, "max_age_days": 60},
+  "wikidata": {"url": "https://qlever.dev/api/wikidata?query=PREFIX+wdt%3A+%3Chttp%3A%2F%2Fwww.wikidata.org%2Fprop%2Fdirect%2F%3E%0ASELECT+%3Fi+%3Fmal+%3Fimdb+%3Ftvdb+%3Ftv+%3Fmovie+%3Fal+%3Fkitsu+%3Fanidb+WHERE+%7B%0A++%3Fi+wdt%3AP4086+%3Fmal+.%0A++OPTIONAL+%7B+%3Fi+wdt%3AP345+%3Fimdb+%7D%0A++OPTIONAL+%7B+%3Fi+wdt%3AP4835+%3Ftvdb+%7D%0A++OPTIONAL+%7B+%3Fi+wdt%3AP4983+%3Ftv+%7D%0A++OPTIONAL+%7B+%3Fi+wdt%3AP4947+%3Fmovie+%7D%0A++OPTIONAL+%7B+%3Fi+wdt%3AP8729+%3Fal+%7D%0A++OPTIONAL+%7B+%3Fi+wdt%3AP11495+%3Fkitsu+%7D%0A++OPTIONAL+%7B+%3Fi+wdt%3AP5646+%3Fanidb+%7D%0A%7D", "required": false, "min_records": 6000, "max_age_days": 45}
+}

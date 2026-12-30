@@ -1,0 +1,9 @@
+[project]
+name = "otaku-mappings"
+version = "1.0.0"
+description = "Builds the anime ID mappings database used by the Otaku Kodi add-on"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
